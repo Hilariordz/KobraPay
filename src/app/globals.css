@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  @keyframes onda-esmeralda {
+    from {
+      transform: translateY(0) rotate(0deg);
+    }
+    to {
+      transform: translateY(-2%) rotate(3deg);
+    }
+  }
+
+  @keyframes onda-lima {
+    from {
+      transform: translate(0, 0);
+    }
+    to {
+      transform: translate(6%, -5%);
+    }
+  }
+}
