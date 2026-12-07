@@ -44,9 +44,9 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   const concept = input.concept.trim();
-  if (!concept || concept.length > 200) {
+  if (!concept || concept.length > 40) {
     throw new OrderServiceError(
-      "Concept must contain 1 to 200 characters.",
+      "Concept must contain 1 to 40 characters.",
       400,
     );
   }
