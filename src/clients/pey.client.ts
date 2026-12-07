@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { Webhook } from "standardwebhooks";
 import type {
   CreatePeyChargeInput,
   PeyChargeResponse,
@@ -104,20 +104,15 @@ export async function createPeyCharge({
 
 export function isValidPeyWebhookSignature(
   rawBody: string,
-  signature: string,
+  headers: Headers,
 ): boolean {
   const secret = process.env.PEY_WEBHOOK_SECRET;
-  if (!secret) return true;
+  if (!secret) return false;
 
-  const providedSignature = signature.replace(/^sha256=/i, "");
-  const expectedSignature = createHmac("sha256", secret)
-    .update(rawBody)
-    .digest("hex");
-  const provided = Buffer.from(providedSignature, "hex");
-  const expected = Buffer.from(expectedSignature, "hex");
-
-  return (
-    provided.length === expected.length &&
-    timingSafeEqual(provided, expected)
-  );
+  try {
+    new Webhook(secret).verify(rawBody, Object.fromEntries(headers), { jsonParse: false });
+    return true;
+  } catch {
+    return false;
+  }
 }

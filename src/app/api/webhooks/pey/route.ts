@@ -5,9 +5,8 @@ import {
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const signature = request.headers.get("x-pey-signature") ?? "";
   try {
-    return Response.json(await processPeyWebhook(rawBody, signature));
+    return Response.json(await processPeyWebhook(rawBody, request.headers));
   } catch (error) {
     return Response.json(
       {
