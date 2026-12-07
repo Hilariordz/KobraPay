@@ -84,9 +84,9 @@ export async function createOrder(input: CreateOrderInput) {
 
 export async function processPeyWebhook(
   rawBody: string,
-  signature: string,
+  headers: Headers,
 ): Promise<{ received: true }> {
-  if (!isValidPeyWebhookSignature(rawBody, signature)) {
+  if (!isValidPeyWebhookSignature(rawBody, headers)) {
     throw new OrderServiceError("Invalid webhook signature.", 401);
   }
 

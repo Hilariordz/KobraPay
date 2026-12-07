@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "KobraPay",
   description: "Terminal de cobro CoDi",
   icons: {
-    icon: "/icon.png",
+    icon: { url: "/icon.png?v=5a3010b7", type: "image/png", sizes: "64x64" },
   },
 };
 
