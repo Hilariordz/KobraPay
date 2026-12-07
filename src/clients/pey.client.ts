@@ -18,6 +18,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+let codiDisabledConfig: { apiKey: string; apiUrl: string } | undefined;
+
+function codiDisabledError() {
+  return new PeyClientError(
+    "La clave de Pey no tiene CoDi habilitado. Vincula una cuenta CoDi activa en Pey y reinicia la aplicación.",
+    503,
+  );
+}
+
 export async function createPeyCharge({
   amount,
   concept,
@@ -32,16 +41,19 @@ export async function createPeyCharge({
       503,
     );
   }
+  if (codiDisabledConfig?.apiKey === apiKey && codiDisabledConfig.apiUrl === apiUrl) {
+    throw codiDisabledError();
+  }
 
   let response: Response;
   try {
-    response = await fetch(`${apiUrl.replace(/\/+$/, "")}/charges`, {
+    response = await fetch(`${apiUrl.replace(/\/+$/, "")}/codi/qr`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ amount, concept, reference }),
+      body: JSON.stringify({ amount, concept, metadata: { orderId: reference } }),
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
@@ -49,6 +61,14 @@ export async function createPeyCharge({
   }
 
   if (!response.ok) {
+    const detail: unknown = await response.json().catch(() => null);
+    if (isRecord(detail) && isRecord(detail.error) && typeof detail.error.message === "string") {
+      console.error("Pey rechazó el QR:", detail.error.message);
+      if (response.status === 400 && detail.error.message === "API key does not have CoDi enabled") {
+        codiDisabledConfig = { apiKey, apiUrl };
+        throw codiDisabledError();
+      }
+    }
     throw new PeyClientError(
       `Pey charge request failed with status ${response.status}.`,
       502,
@@ -66,12 +86,12 @@ export async function createPeyCharge({
     throw new PeyClientError("Pey returned an invalid charge response.", 502);
   }
 
-  const peyReference = data.pey_reference ?? data.reference;
+  const { id, qrString } = data;
   if (
-    typeof data.qr_payload !== "string" ||
-    !data.qr_payload ||
-    typeof peyReference !== "string" ||
-    !peyReference
+    typeof qrString !== "string" ||
+    !qrString ||
+    typeof id !== "string" ||
+    !id
   ) {
     throw new PeyClientError(
       "Pey response is missing the QR payload or reference.",
@@ -79,7 +99,7 @@ export async function createPeyCharge({
     );
   }
 
-  return { qr_payload: data.qr_payload, pey_reference: peyReference };
+  return { qr_payload: qrString, pey_reference: id };
 }
 
 export function isValidPeyWebhookSignature(
