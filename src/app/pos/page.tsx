@@ -1,12 +1,130 @@
+'use client';
+
+import { QRCodeSVG } from "qrcode.react";
+import { useRef, useState, type FormEvent } from "react";
+
 export default function PosPage() {
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [qrPayload, setQrPayload] = useState("");
+  const submitting = useRef(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+
+    const fields = new FormData(event.currentTarget);
+    const amount = Number(fields.get("amount"));
+    const concept = String(fields.get("concept") ?? "").trim();
+    if (!concept) {
+      setMessage("Escribe un concepto para el cobro.");
+      return;
+    }
+
+    submitting.current = true;
+    setSending(true);
+    setMessage("");
+    setQrPayload("");
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, concept }),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.ok && typeof result?.qr_payload === "string" && result.qr_payload) {
+        setQrPayload(result.qr_payload);
+        setMessage("Escanea el QR con tu app bancaria para pagar.");
+      } else {
+        setMessage(
+          response.status === 503 && typeof result?.error === "string"
+            ? result.error
+            : "No se pudo generar el QR del cobro.",
+        );
+      }
+    } catch {
+      setMessage("No se pudo confirmar el cobro. Revisa tu conexión.");
+    } finally {
+      submitting.current = false;
+      setSending(false);
+    }
+  }
+
   return (
-    <main>
-      <h1>POS - KobraPay</h1>
-      <input type="number" placeholder="Monto MXN" />
-      <input type="text" placeholder="Concepto" />
-      <button type="button">Generar QR</button>
-      <p>[Aquí va el QR]</p>
-      <p>Estado: PENDIENTE</p>
+    <main className="min-h-svh bg-[#f6f8f7] text-[#102820]">
+      <header className="bg-[#00664d] px-5 py-4 text-white">
+        <p className="mx-auto max-w-md text-xl font-extrabold tracking-tight">
+          KobraPay
+        </p>
+      </header>
+
+      <section className="mx-auto max-w-md px-5 py-8">
+        <h1 className="mb-6 text-3xl font-bold tracking-tight">
+          Nuevo cobro
+        </h1>
+
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-6 rounded-3xl border border-[#dce5df] bg-white p-5 sm:p-7"
+        >
+          <div>
+            <label htmlFor="amount" className="mb-2 block text-sm font-semibold">
+              Monto en pesos
+            </label>
+
+            <div className="flex items-center gap-2 rounded-xl border border-[#a7bcb2] px-4 py-3 focus-within:outline-2 focus-within:outline-[#00664d]">
+              <span aria-hidden="true" className="text-3xl text-[#547064]">
+                $
+              </span>
+              <input
+                id="amount"
+                name="amount"
+                required
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                placeholder="0.00"
+                className="min-w-0 flex-1 bg-transparent text-3xl font-semibold tabular-nums outline-none placeholder:text-[#73867c]"
+              />
+              <span className="text-sm font-semibold text-[#547064]">MXN</span>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="concept" className="mb-2 block text-sm font-semibold">
+              Concepto
+            </label>
+            <input
+              id="concept"
+              name="concept"
+              required
+              type="text"
+              maxLength={40}
+              placeholder="Ej. Caja de campechanas"
+              className="min-h-12 w-full rounded-xl border border-[#a7bcb2] px-4 text-base placeholder:text-[#66796f] focus:outline-2 focus:outline-[#00664d]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={sending}
+            className="min-h-14 w-full rounded-xl bg-[#00664d] px-4 font-semibold text-white hover:bg-[#00523e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00664d]"
+          >
+            {sending ? "Enviando…" : "Generar QR"}
+          </button>
+          <p role="status" className="empty:hidden">{message}</p>
+          {qrPayload && (
+            <QRCodeSVG
+              value={qrPayload}
+              title="QR CoDi del cobro"
+              size={240}
+              marginSize={4}
+              className="mx-auto h-auto max-w-full"
+            />
+          )}
+      </form>
+      </section>
     </main>
   );
 }

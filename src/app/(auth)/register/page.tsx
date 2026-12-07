@@ -53,36 +53,106 @@ export default function RegisterPage() {
   }
 
   return (
-    <main>
-      <h1>Crear cuenta</h1>
-      <p>Registra tu negocio para empezar a cobrar</p>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          name="businessName"
-          placeholder="Nombre del negocio"
-          required
-        />
-        <input
-          type="email"
-          name="email"
-          placeholder="Correo electrónico"
-          required
-        />
-        <input
-          type="password"
-          name="password"
-          placeholder="Contraseña"
-          required
-        />
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Registrando..." : "Registrar negocio"}
+  <main className="grid min-h-svh place-items-center bg-[#f6f6f6] px-6 py-12 text-[#111]">
+    <section
+      aria-labelledby="register-title"
+      className="w-full max-w-sm"
+    >
+      <header className="mb-7 text-center">
+        <Link
+          href="/"
+          aria-label="KobraPay, volver al inicio"
+          className="inline-block rounded-md text-4xl font-black tracking-tighter focus-visible:outline-2"
+        >
+          KobraPay
+        </Link>
+
+        <h1
+          id="register-title"
+          className="mt-9 text-3xl font-semibold tracking-tight"
+        >
+          Crear cuenta
+        </h1>
+      </header>
+
+      <form
+        onSubmit={handleSubmit}
+        aria-busy={isSubmitting}
+        className="space-y-3"
+      >
+        <div>
+          <label htmlFor="businessName" className="sr-only">
+            Nombre del negocio
+          </label>
+          <input
+            id="businessName"
+            name="businessName"
+            type="text"
+            autoComplete="organization"
+            placeholder="Nombre del negocio"
+            required
+            className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="email" className="sr-only">
+            Correo electrónico
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="Correo electrónico"
+            required
+            className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="sr-only">
+            Contraseña
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Contraseña"
+            required
+            className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="h-12 w-full rounded-lg bg-[#202020] px-4 font-semibold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:bg-[#666]"
+        >
+          {isSubmitting ? "Registrando…" : "Registrar negocio"}
         </button>
       </form>
-      {message && <p role="status">{message}</p>}
-      <p>
-        ¿Ya tienes cuenta? <Link href="/login">Inicia sesión</Link>
+
+      <div role="status" aria-live="polite">
+        {message && (
+          <p className="mt-4 rounded-lg bg-white px-4 py-3 text-center text-sm leading-relaxed">
+            {message}
+          </p>
+        )}
+      </div>
+
+      <p className="my-4 text-center text-sm text-[#595959]">
+        ¿Ya tienes cuenta?
       </p>
-    </main>
+
+      <Link
+        href="/login"
+        className="flex h-12 w-full items-center justify-center rounded-lg border border-[#bdbdbd] font-semibold transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Iniciar sesión
+      </Link>
+    </section>
+  </main>
   );
 }
