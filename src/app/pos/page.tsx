@@ -56,7 +56,7 @@ export default function PosPage() {
         setMessage("Escanea el QR con tu app bancaria para pagar.");
       } else {
         setMessage(
-          response.status === 503 && typeof result?.error === "string"
+          (response.status === 429 || response.status === 503) && typeof result?.error === "string"
             ? result.error
             : "No se pudo generar el QR del cobro.",
         );

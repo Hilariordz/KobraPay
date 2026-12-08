@@ -101,16 +101,22 @@ export async function processPeyWebhook(
     throw new OrderServiceError("Invalid webhook body.", 400);
   }
 
-  const reference = event.pey_reference ?? event.reference;
-  if (typeof reference !== "string" || !reference) {
-    throw new OrderServiceError(
-      "Webhook is missing the payment reference.",
-      400,
-    );
+  if (typeof event.type !== "string" || !event.type) {
+    throw new OrderServiceError("Webhook is missing the event type.", 400);
   }
-
-  if (event.status !== "paid") {
+  if (event.type !== "codi.qr.payment_received") {
     return { received: true };
+  }
+  const { codiQrId: reference, amount, transactionId, datePaid } = event;
+  if (typeof reference !== "string" || !reference.trim() ||
+      typeof transactionId !== "string" || !transactionId.trim() ||
+      typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 ||
+      typeof datePaid !== "number" || !Number.isSafeInteger(datePaid) || datePaid <= 0) {
+    throw new OrderServiceError("Invalid payment details.", 400);
+  }
+  const paidAt = new Date(datePaid * 1000);
+  if (!Number.isFinite(paidAt.getTime())) {
+    throw new OrderServiceError("Invalid payment date.", 400);
   }
 
   let order;
@@ -124,7 +130,10 @@ export async function processPeyWebhook(
     throw new OrderServiceError("Order not found.", 404);
   }
 
-  if (order.status === "PAGADA") {
+  if (order.amount !== amount) {
+    throw new OrderServiceError("Payment amount does not match the order.", 409);
+  }
+  if (order.status === "PAGADA" && order.pey_transaction_id === transactionId) {
     return { received: true };
   }
 
@@ -134,7 +143,7 @@ export async function processPeyWebhook(
 
   let updated: boolean;
   try {
-    updated = await markOrderPaid(order.id, new Date().toISOString());
+    updated = await markOrderPaid(order.id, reference, amount, transactionId, paidAt.toISOString());
   } catch (error) {
     throw toServiceError(error);
   }
@@ -147,7 +156,7 @@ export async function processPeyWebhook(
       throw toServiceError(error);
     }
 
-    if (latestOrder?.status !== "PAGADA") {
+    if (latestOrder?.status !== "PAGADA" || latestOrder.pey_transaction_id !== transactionId) {
       throw new OrderServiceError("Order is not eligible for payment.", 409);
     }
   }
