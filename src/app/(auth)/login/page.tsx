@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/clients/supabase";
 
+const loginErrors = new Map<string, string>([
+  ["invalid_credentials", "Revisa tu correo y contraseña. Si olvidaste tu contraseña, puedes recuperarla aquí."],
+  ["email_not_confirmed", "Abre el enlace de confirmación que recibiste por correo y vuelve a iniciar sesión."],
+  ["email_provider_disabled", "El acceso con correo y contraseña está desactivado. Contacta al administrador."],
+  ["user_banned", "El acceso a esta cuenta está bloqueado. Contacta al administrador."],
+]);
+
 export default function LoginPage() {
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState("");
@@ -32,7 +39,10 @@ export default function LoginPage() {
 
       if (error) {
         setErrorMessage(
-          "No se pudo iniciar sesión. Revisa tu correo y contraseña.",
+          loginErrors.get(error.code ?? "") ??
+            (error.code
+              ? `No se pudo iniciar sesión. Código de Supabase: ${error.code}.`
+              : "No se pudo iniciar sesión. Inténtalo de nuevo."),
         );
         return;
       }
@@ -40,7 +50,7 @@ export default function LoginPage() {
       router.replace("/pos");
     } catch {
       setErrorMessage(
-        "No se pudo iniciar sesión. Revisa tu correo y contraseña.",
+        "No se pudo completar la solicitud. Revisa tu conexión e inténtalo de nuevo.",
       );
     } finally {
       setIsSubmitting(false);

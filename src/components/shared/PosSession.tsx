@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { flushSync } from "react-dom";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/clients/supabase";
+import { watchPosInactivity } from "@/lib/pos-inactivity";
 
 const UserContext = createContext<User | null>(null);
 
@@ -23,10 +24,33 @@ export function PosSession({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    if (!supabase) return;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (!session) window.location.replace("/login");
+    const auth = supabase?.auth;
+    if (!auth) return;
+    let watching: string | undefined;
+    let stopWatching: (() => void) | undefined;
+    let expired = false;
+
+    const { data: { subscription } } = auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setUser(null);
+        window.location.replace("/login");
+        return;
+      }
+      if (expired) return;
+      const identity = JSON.stringify([session.user.id, session.user.last_sign_in_at]);
+      if (watching !== identity) {
+        stopWatching?.();
+        watching = identity;
+        stopWatching = watchPosInactivity(session.user.id, session.user.last_sign_in_at, () => {
+          expired = true;
+          setUser(null);
+          // Start sign-out after the auth callback releases its lock.
+          window.setTimeout(() => {
+            void auth.signOut({ scope: "local" }).finally(() => window.location.replace("/login"));
+          }, 0);
+        });
+      }
+      if (!expired) setUser(session.user);
     });
 
     // Keep private screens out of the browser's back/forward snapshot.
@@ -39,6 +63,7 @@ export function PosSession({ children }: { children: ReactNode }) {
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      stopWatching?.();
       subscription.unsubscribe();
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
