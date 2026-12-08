@@ -1,21 +1,28 @@
 @import "tailwindcss";
+@config "../../tailwind.config.mjs";
+@custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  @keyframes onda-esmeralda {
-    from {
-      transform: translateY(0) rotate(0deg);
-    }
-    to {
-      transform: translateY(-2%) rotate(3deg);
-    }
+@media (prefers-reduced-motion: no-preference) {
+  .entry-reveal {
+    animation: entry-reveal 650ms ease-out backwards;
   }
 
-  @keyframes onda-lima {
+  p.entry-reveal {
+    animation-delay: 90ms;
+  }
+
+  nav.entry-reveal {
+    animation-delay: 160ms;
+  }
+
+  @keyframes entry-reveal {
     from {
-      transform: translate(0, 0);
+      opacity: 0;
+      transform: translateY(12px);
     }
     to {
-      transform: translate(6%, -5%);
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 }

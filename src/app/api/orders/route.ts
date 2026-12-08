@@ -1,3 +1,4 @@
+import { supabaseAdmin } from "@/clients/supabase-admin";
 import { createOrder, OrderServiceError } from "@/services/order.service";
 import type { CreateOrderInput } from "@/types/order.types";
 
@@ -6,6 +7,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function POST(request: Request) {
+  const token = /^Bearer ([^\s]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!token) {
+    return Response.json({ error: "Inicia sesión para crear un cobro." }, { status: 401 });
+  }
+  if (!supabaseAdmin) {
+    return Response.json({ error: "El servicio de acceso no está disponible." }, { status: 503 });
+  }
   let body: unknown;
   try {
     body = await request.json();
@@ -29,8 +37,15 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { data, error } = await supabaseAdmin.auth.getUser(token);
+    if (error && (!error.status || error.status >= 500 || error.status === 429)) {
+      return Response.json({ error: "No se pudo verificar la sesión." }, { status: 503 });
+    }
+    if (error || !data.user) {
+      return Response.json({ error: "Inicia sesión para crear un cobro." }, { status: 401 });
+    }
     const input: CreateOrderInput = { amount, concept };
-    const order = await createOrder(input);
+    const order = await createOrder(input, data.user.id);
     return Response.json(order, { status: 201 });
   } catch (error) {
     return Response.json(
@@ -40,7 +55,12 @@ export async function POST(request: Request) {
             ? error.message
             : "Could not create the order.",
       },
-      { status: error instanceof OrderServiceError ? error.statusCode : 500 },
+      {
+        status: error instanceof OrderServiceError ? error.statusCode : 500,
+        headers: error instanceof OrderServiceError && error.statusCode === 429
+          ? { "Retry-After": "60" }
+          : undefined,
+      },
     );
   }
 }

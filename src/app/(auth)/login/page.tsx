@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/clients/supabase";
 
+const loginErrors = new Map<string, string>([
+  ["invalid_credentials", "Revisa tu correo y contraseña. Si olvidaste tu contraseña, puedes recuperarla aquí."],
+  ["email_not_confirmed", "Abre el enlace de confirmación que recibiste por correo y vuelve a iniciar sesión."],
+  ["email_provider_disabled", "El acceso con correo y contraseña está desactivado. Contacta al administrador."],
+  ["user_banned", "El acceso a esta cuenta está bloqueado. Contacta al administrador."],
+]);
+
 export default function LoginPage() {
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState("");
@@ -32,7 +39,10 @@ export default function LoginPage() {
 
       if (error) {
         setErrorMessage(
-          "No se pudo iniciar sesión. Revisa tu correo y contraseña.",
+          loginErrors.get(error.code ?? "") ??
+            (error.code
+              ? `No se pudo iniciar sesión. Código de Supabase: ${error.code}.`
+              : "No se pudo iniciar sesión. Inténtalo de nuevo."),
         );
         return;
       }
@@ -40,7 +50,7 @@ export default function LoginPage() {
       router.replace("/pos");
     } catch {
       setErrorMessage(
-        "No se pudo iniciar sesión. Revisa tu correo y contraseña.",
+        "No se pudo completar la solicitud. Revisa tu conexión e inténtalo de nuevo.",
       );
     } finally {
       setIsSubmitting(false);
@@ -48,7 +58,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-[#f6f6f6] px-6 py-12 text-[#111]">
+    <main className="grid min-h-svh place-items-center bg-[#f6f6f6] dark:bg-[#101c19] px-6 py-12 text-[#111] dark:text-[#eef6f2]">
       <section
         aria-labelledby="login-title"
         className="w-full max-w-sm"
@@ -86,7 +96,7 @@ export default function LoginPage() {
               autoComplete="email"
               placeholder="Correo electrónico"
               required
-              className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+              className="h-12 w-full rounded-lg bg-[#e5e5e5] dark:bg-[#263b33] px-4 text-base placeholder:text-[#595959] dark:placeholder:text-[#b5c9bf] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d] dark:focus:outline-[#9be7b7]"
             />
           </div>
 
@@ -101,14 +111,14 @@ export default function LoginPage() {
               autoComplete="current-password"
               placeholder="Contraseña"
               required
-              className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+              className="h-12 w-full rounded-lg bg-[#e5e5e5] dark:bg-[#263b33] px-4 text-base placeholder:text-[#595959] dark:placeholder:text-[#b5c9bf] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d] dark:focus:outline-[#9be7b7]"
             />
           </div>
 
           <div className="text-right">
             <Link
               href="/forgot-password"
-              className="rounded-sm text-sm font-medium text-[#00664d] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00664d]"
+              className="rounded-sm text-sm font-medium text-[#00664d] dark:text-[#9be7b7] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00664d] dark:focus-visible:outline-[#9be7b7]"
             >
               ¿Olvidaste tu contraseña?
             </Link>
@@ -117,7 +127,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="h-12 w-full rounded-lg bg-[#202020] px-4 font-semibold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:bg-[#666]"
+            className="h-12 w-full rounded-lg bg-[#202020] dark:bg-[#9be7b7] dark:text-[#0b291b] px-4 font-semibold text-white transition-colors hover:bg-black dark:hover:bg-[#b3f0cb] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:bg-[#666] dark:disabled:bg-[#728b7a]"
           >
             {isSubmitting ? "Iniciando sesión..." : "Entrar"}
           </button>
@@ -125,22 +135,21 @@ export default function LoginPage() {
 
         <div role="alert" aria-live="polite">
           {errorMessage && (
-            <p className="mt-4 rounded-lg bg-white px-4 py-3 text-center text-sm leading-relaxed">
+            <p className="mt-4 rounded-lg bg-white dark:bg-[#192a24] px-4 py-3 text-center text-sm leading-relaxed">
               {errorMessage}
             </p>
           )}
         </div>
 
-        <p className="my-4 text-center text-sm text-[#595959]">
-          ¿No tienes cuenta?
+        <p className="my-4 text-center text-sm">
+          <Link
+            href="/register"
+            className="rounded-sm font-medium text-[#00664d] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-[#9be7b7]"
+          >
+            ¿No tienes cuenta?
+          </Link>
         </p>
 
-        <Link
-          href="/register"
-          className="flex h-12 w-full items-center justify-center rounded-lg border border-[#bdbdbd] font-semibold transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Crear cuenta
-        </Link>
       </section>
     </main>
   );
