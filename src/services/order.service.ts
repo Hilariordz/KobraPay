@@ -34,7 +34,7 @@ function toServiceError(error: unknown): OrderServiceError {
   return new OrderServiceError("An unexpected order error occurred.", 500);
 }
 
-export async function createOrder(input: CreateOrderInput) {
+export async function createOrder(input: CreateOrderInput, ownerId: string) {
   if (!Number.isFinite(input.amount) || input.amount <= 0) {
     throw new OrderServiceError("Amount must be greater than zero.", 400);
   }
@@ -53,7 +53,7 @@ export async function createOrder(input: CreateOrderInput) {
 
   let order;
   try {
-    order = await createPendingOrder({ amount: input.amount, concept });
+    order = await createPendingOrder({ amount: input.amount, concept }, ownerId);
   } catch (error) {
     throw toServiceError(error);
   }
