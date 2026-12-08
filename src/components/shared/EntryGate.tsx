@@ -1,40 +1,23 @@
 import Link from "next/link";
+import { ArrowRight, ScanLine } from "lucide-react";
+import { EmeraldBackdrop } from "./EmeraldBackdrop";
 
 export function EntryGate() {
   return (
-    <main className="relative isolate grid min-h-svh grid-rows-[1fr_auto] overflow-hidden bg-[#00664d] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#081610]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute top-[22%] left-[72%] h-[160%] w-[260%] -translate-x-1/2 rounded-[50%] bg-[#10b67c] motion-safe:animate-[onda-esmeralda_9s_ease-in-out_infinite_alternate]" />
-        <div className="absolute -bottom-[24%] -left-[32%] h-[56%] w-[125%] -rotate-12 rounded-[50%] bg-[#74f277] motion-safe:animate-[onda-lima_6s_ease-in-out_infinite_alternate]" />
-      </div>
-
-      <header className="mx-auto self-center pt-[12svh] text-center">
-        <h1 className="text-6xl leading-none font-extrabold tracking-tighter sm:text-8xl">
-          KobraPay
-        </h1>
-        <p className="mx-auto mt-4 max-w-[32ch] text-base leading-relaxed">
-          Cobra con CoDi al instante y confirma pagos en tiempo real.
-        </p>
+    <main className="dark relative isolate flex min-h-svh flex-col px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-white">
+      <EmeraldBackdrop animated />
+      <header className="mx-auto flex w-full max-w-3xl items-center text-xl font-extrabold tracking-tight">
+        <span className="flex items-center gap-2"><ScanLine aria-hidden="true" className="text-[#a4f68c]" /> KobraPay</span>
       </header>
-
-      <nav
-        aria-label="Acceso a KobraPay"
-        className="mx-auto grid w-full max-w-sm gap-3"
-      >
-        <Link
-          href="/login"
-          className="rounded-2xl bg-[#081610] px-6 py-4 text-center font-semibold text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Iniciar sesión
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-14 text-center">
+        <h1 className="entry-reveal text-6xl leading-[0.98] font-bold tracking-tighter sm:text-8xl">Cobra con <span className="block text-[#a4f68c]">CoDi.</span></h1>
+        <p className="entry-reveal mt-5 max-w-[28ch] text-lg text-white/85">Genera un QR desde tu celular y confirma tus pagos al instante.</p>
+      </div>
+      <nav aria-label="Acceso a KobraPay" className="entry-reveal mx-auto grid w-full max-w-sm gap-3">
+        <Link href="/login" className="relative rounded-full bg-[#081610] px-6 py-4 text-center font-semibold text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2">
+          Iniciar sesión <ArrowRight aria-hidden="true" size={18} className="absolute top-1/2 right-5 -translate-y-1/2" />
         </Link>
-
-        <Link
-          href="/register"
-          className="rounded-2xl border-2 border-[#081610] px-6 py-4 text-center font-semibold hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
+        <Link href="/register" className="rounded-full bg-white px-6 py-4 text-center font-semibold text-[#102820] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
           Crear cuenta
         </Link>
       </nav>

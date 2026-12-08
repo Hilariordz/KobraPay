@@ -1,4 +1,5 @@
 import "./globals.css";
+import { initializeTheme } from "@/lib/theme";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -11,8 +12,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es">
-      <body>{children}</body>
+    <html lang="es" suppressHydrationWarning className="scheme-light dark:scheme-dark">
+      <head><script dangerouslySetInnerHTML={{ __html: initializeTheme }} /></head>
+      <body className="bg-white text-[#102820] dark:bg-[#101c19] dark:text-[#eef6f2]">{children}</body>
     </html>
   );
 }
