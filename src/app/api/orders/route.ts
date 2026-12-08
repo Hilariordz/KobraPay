@@ -55,7 +55,12 @@ export async function POST(request: Request) {
             ? error.message
             : "Could not create the order.",
       },
-      { status: error instanceof OrderServiceError ? error.statusCode : 500 },
+      {
+        status: error instanceof OrderServiceError ? error.statusCode : 500,
+        headers: error instanceof OrderServiceError && error.statusCode === 429
+          ? { "Retry-After": "60" }
+          : undefined,
+      },
     );
   }
 }
