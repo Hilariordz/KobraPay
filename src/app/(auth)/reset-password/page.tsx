@@ -50,7 +50,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-[#f6f6f6] px-6 py-12 text-[#111]">
+    <main className="grid min-h-svh place-items-center bg-[#f6f6f6] dark:bg-[#101c19] px-6 py-12 text-[#111] dark:text-[#eef6f2]">
       <section
         aria-labelledby="reset-password-title"
         className="w-full max-w-sm"
@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
           >
             Crear nueva contraseña
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#595959]">
+          <p className="mt-3 text-sm leading-relaxed text-[#595959] dark:text-[#b5c9bf]">
             Elige una contraseña nueva para tu cuenta.
           </p>
         </header>
@@ -92,7 +92,7 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
                 placeholder="Nueva contraseña"
                 required
-                className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+                className="h-12 w-full rounded-lg bg-[#e5e5e5] dark:bg-[#263b33] px-4 text-base placeholder:text-[#595959] dark:placeholder:text-[#b5c9bf] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d] dark:focus:outline-[#9be7b7]"
               />
             </div>
 
@@ -107,14 +107,14 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
                 placeholder="Confirmar contraseña"
                 required
-                className="h-12 w-full rounded-lg bg-[#e5e5e5] px-4 text-base placeholder:text-[#595959] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d]"
+                className="h-12 w-full rounded-lg bg-[#e5e5e5] dark:bg-[#263b33] px-4 text-base placeholder:text-[#595959] dark:placeholder:text-[#b5c9bf] focus:outline-2 focus:outline-offset-2 focus:outline-[#00664d] dark:focus:outline-[#9be7b7]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-12 w-full rounded-lg bg-[#202020] px-4 font-semibold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:bg-[#666]"
+              className="h-12 w-full rounded-lg bg-[#202020] dark:bg-[#9be7b7] dark:text-[#0b291b] px-4 font-semibold text-white transition-colors hover:bg-black dark:hover:bg-[#b3f0cb] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:bg-[#666] dark:disabled:bg-[#728b7a]"
             >
               {isSubmitting ? "Actualizando..." : "Guardar contraseña"}
             </button>
@@ -122,7 +122,7 @@ export default function ResetPasswordPage() {
         ) : (
           <Link
             href="/login"
-            className="flex h-12 w-full items-center justify-center rounded-lg bg-[#202020] px-4 font-semibold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="flex h-12 w-full items-center justify-center rounded-lg bg-[#202020] dark:bg-[#9be7b7] dark:text-[#0b291b] px-4 font-semibold text-white transition-colors hover:bg-black dark:hover:bg-[#b3f0cb] focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Ir a iniciar sesión
           </Link>
@@ -134,7 +134,7 @@ export default function ResetPasswordPage() {
           aria-atomic="true"
         >
           {message && (
-            <p className="mt-4 rounded-lg bg-white px-4 py-3 text-center text-sm leading-relaxed">
+            <p className="mt-4 rounded-lg bg-white dark:bg-[#192a24] px-4 py-3 text-center text-sm leading-relaxed">
               {message}
             </p>
           )}
@@ -143,7 +143,7 @@ export default function ResetPasswordPage() {
         {!passwordUpdated && (
           <Link
             href="/login"
-            className="mt-4 flex h-12 w-full items-center justify-center rounded-lg border border-[#bdbdbd] font-semibold transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="mt-4 flex h-12 w-full items-center justify-center rounded-lg border border-[#bdbdbd] dark:border-[#718b7d] font-semibold transition-colors hover:bg-white dark:hover:bg-[#233d31] focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Volver a iniciar sesión
           </Link>

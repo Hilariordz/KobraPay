@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/clients/supabase";
 import type { OrderRecord } from "@/types/order.types";
 
 type Movement = Pick<OrderRecord, "id" | "folio" | "amount" | "concept" | "status" | "pey_reference" | "created_at">;
 
-const pageSize = 25;
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
 
@@ -19,7 +17,8 @@ function paymentStatus(order: Movement) {
   }
 }
 
-function History({ ownerId }: { ownerId: string }) {
+export function OrderHistory({ ownerId, preview = false }: { ownerId: string; preview?: boolean }) {
+  const pageSize = preview ? 3 : 25;
   const [page, setPage] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ rows: Movement[]; hasMore: boolean } | null>(null);
@@ -47,7 +46,7 @@ function History({ ownerId }: { ownerId: string }) {
     }
     void load();
     return () => controller.abort();
-  }, [ownerId, page, attempt]);
+  }, [ownerId, page, pageSize, attempt]);
 
   function goToPage(next: number) {
     setResult(null);
@@ -58,7 +57,7 @@ function History({ ownerId }: { ownerId: string }) {
     return (
       <div role="status">
         <p>No se pudieron cargar tus movimientos.</p>
-        <button className="mt-3 font-semibold text-[#00664d] underline" onClick={() => {
+        <button className="mt-3 font-semibold text-[#00664d] dark:text-[#9be7b7] underline" onClick={() => {
           setFailed(false);
           setAttempt(attempt + 1);
         }}>Reintentar</button>
@@ -70,56 +69,33 @@ function History({ ownerId }: { ownerId: string }) {
   return (
     <>
       {result.rows.length === 0 ? (
-        <p className="rounded-2xl border border-[#dce5df] bg-white p-5">
+        <p className="rounded-2xl border border-[#dce5df] dark:border-[#395046] bg-white dark:bg-[#192a24] p-5">
           {page === 0 ? "Aún no tienes movimientos." : "No hay más movimientos."}
         </p>
       ) : (
-        <ul className="divide-y divide-[#dce5df] overflow-hidden rounded-2xl border border-[#dce5df] bg-white">
+        <ul className="divide-y divide-[#dce5df] dark:divide-[#395046] overflow-hidden rounded-2xl border border-[#dce5df] dark:border-[#395046] bg-white dark:bg-[#192a24]">
           {result.rows.map(order => (
             <li key={order.id} className="space-y-2 p-4">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{order.concept}</p>
                 <p className="shrink-0 font-bold tabular-nums">{money.format(order.amount)}</p>
               </div>
-              <p className="text-sm text-[#547064]">
+              <p className="text-sm text-[#547064] dark:text-[#b5c9bf]">
                 Folio {order.folio} · <time dateTime={order.created_at}>{dateTime.format(new Date(order.created_at))}</time>
               </p>
-              <p className={order.status === "PAGADA" ? "text-sm font-semibold text-[#00664d]" : "text-sm text-[#547064]"}>
+              <p className={order.status === "PAGADA" ? "text-sm font-semibold text-[#00664d] dark:text-[#9be7b7]" : "text-sm text-[#547064] dark:text-[#b5c9bf]"}>
                 {paymentStatus(order)}
               </p>
             </li>
           ))}
         </ul>
       )}
-      {(page > 0 || result.hasMore) && (
-        <div className="mt-4 flex justify-between text-sm font-semibold text-[#00664d]">
+      {!preview && (page > 0 || result.hasMore) && (
+        <div className="mt-4 flex justify-between text-sm font-semibold text-[#00664d] dark:text-[#9be7b7]">
           <button className="min-h-11 disabled:opacity-40" disabled={page === 0} onClick={() => goToPage(page - 1)}>Más recientes</button>
           <button className="min-h-11 disabled:opacity-40" disabled={!result.hasMore} onClick={() => goToPage(page + 1)}>Más antiguos</button>
         </div>
       )}
     </>
-  );
-}
-
-export default function MovimientosPage() {
-  const router = useRouter();
-  const [ownerId, setOwnerId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setOwnerId(session?.user.id ?? null);
-      if (!session) router.replace("/login");
-    });
-    return () => subscription.unsubscribe();
-  }, [router]);
-
-  return (
-    <section>
-      <h1 className="mb-6 text-3xl font-bold tracking-tight">Movimientos</h1>
-      {ownerId ? <History key={ownerId} ownerId={ownerId} /> : (
-        <p role="status">{supabase ? "Verificando sesión…" : "El servicio de acceso no está configurado."}</p>
-      )}
-    </section>
   );
 }
