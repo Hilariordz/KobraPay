@@ -30,10 +30,11 @@ function getSupabaseAdmin() {
 
 export async function createPendingOrder(
   input: Pick<OrderRecord, "amount" | "concept">,
+  ownerId: string,
 ): Promise<OrderRecord> {
   const { data, error } = await getSupabaseAdmin()
     .from("orders")
-    .insert({ ...input, status: "PENDIENTE" })
+    .insert({ ...input, owner_id: ownerId, status: "PENDIENTE" })
     .select(orderColumns)
     .single();
 

@@ -1,9 +1,12 @@
 'use client';
 
 import { QRCodeSVG } from "qrcode.react";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { supabase } from "@/clients/supabase";
 
 export default function PosPage() {
+  const router = useRouter();
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
   const [qrPayload, setQrPayload] = useState("");
@@ -26,11 +29,27 @@ export default function PosPage() {
     setMessage("");
     setQrPayload("");
     try {
+      if (!supabase) {
+        setMessage("El servicio de acceso no está configurado.");
+        return;
+      }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        router.replace("/login");
+        return;
+      }
       const response = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({ amount, concept }),
       });
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
       const result = await response.json().catch(() => null);
       if (response.ok && typeof result?.qr_payload === "string" && result.qr_payload) {
         setQrPayload(result.qr_payload);
@@ -51,14 +70,7 @@ export default function PosPage() {
   }
 
   return (
-    <main className="min-h-svh bg-[#f6f8f7] text-[#102820]">
-      <header className="bg-[#00664d] px-5 py-4 text-white">
-        <p className="mx-auto max-w-md text-xl font-extrabold tracking-tight">
-          KobraPay
-        </p>
-      </header>
-
-      <section className="mx-auto max-w-md px-5 py-8">
+      <section>
         <h1 className="mb-6 text-3xl font-bold tracking-tight">
           Nuevo cobro
         </h1>
@@ -123,8 +135,7 @@ export default function PosPage() {
               className="mx-auto h-auto max-w-full"
             />
           )}
-      </form>
+        </form>
       </section>
-    </main>
   );
 }
