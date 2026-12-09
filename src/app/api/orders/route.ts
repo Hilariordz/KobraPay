@@ -1,3 +1,4 @@
+import { isAllowedOrderOrigin, readLimitedBody } from "@/lib/api-request";
 import { supabaseAdmin } from "@/clients/supabase-admin";
 import { createOrder, OrderServiceError } from "@/services/order.service";
 import type { CreateOrderInput } from "@/types/order.types";
@@ -7,6 +8,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function POST(request: Request) {
+  if (!isAllowedOrderOrigin(request)) {
+    return Response.json({ error: "Origen no permitido." }, { status: 403 });
+  }
   const token = /^Bearer ([^\s]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
   if (!token) {
     return Response.json({ error: "Inicia sesión para crear un cobro." }, { status: 401 });
@@ -14,9 +18,15 @@ export async function POST(request: Request) {
   if (!supabaseAdmin) {
     return Response.json({ error: "El servicio de acceso no está disponible." }, { status: 503 });
   }
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return Response.json({ error: "Se requiere application/json." }, { status: 415 });
+  }
+  const raw = await readLimitedBody(request, 4096);
+  if (raw instanceof Response) return raw;
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(raw);
   } catch {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }

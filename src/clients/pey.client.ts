@@ -1,3 +1,4 @@
+import "server-only";
 import { Webhook } from "standardwebhooks";
 import type {
   CreatePeyChargeInput,
