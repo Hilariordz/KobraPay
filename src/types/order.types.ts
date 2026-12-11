@@ -13,6 +13,7 @@ export interface OrderRecord {
 }
 
 export interface CreateOrderInput {
+  idempotencyKey: string;
   amount: number;
   concept: string;
 }

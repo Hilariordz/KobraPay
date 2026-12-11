@@ -64,7 +64,7 @@ export async function createPeyCharge({
   if (!response.ok) {
     const detail: unknown = await response.json().catch(() => null);
     if (isRecord(detail) && isRecord(detail.error) && typeof detail.error.message === "string") {
-      console.error("Pey rechazó el QR:", detail.error.message);
+      console.error("Pey rechazó el QR. HTTP", response.status);
       if (response.status === 400 && detail.error.message === "API key does not have CoDi enabled") {
         codiDisabledConfig = { apiKey, apiUrl };
         throw codiDisabledError();

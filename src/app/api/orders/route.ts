@@ -1,11 +1,7 @@
 import { isAllowedOrderOrigin, readLimitedBody } from "@/lib/api-request";
 import { supabaseAdmin } from "@/clients/supabase-admin";
 import { createOrder, OrderServiceError } from "@/services/order.service";
-import type { CreateOrderInput } from "@/types/order.types";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
+import { orderRequestSchema } from "@/lib/order-schemas";
 
 export async function POST(request: Request) {
   if (!isAllowedOrderOrigin(request)) {
@@ -31,19 +27,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (!isRecord(body)) {
-    return Response.json({ error: "Invalid request body." }, { status: 400 });
-  }
-
-  const { amount, concept } = body;
-  if (
-    typeof amount !== "number" ||
-    typeof concept !== "string"
-  ) {
-    return Response.json(
-      { error: "A numeric amount and a concept are required." },
-      { status: 400 },
-    );
+  const parsed = orderRequestSchema.safeParse({
+    idempotencyKey: request.headers.get("Idempotency-Key"),
+    body,
+  });
+  if (!parsed.success) {
+    return Response.json({ error: "Verifica el monto, el concepto y la clave de idempotencia." }, { status: 400 });
   }
 
   try {
@@ -54,9 +43,9 @@ export async function POST(request: Request) {
     if (error || !data.user) {
       return Response.json({ error: "Inicia sesión para crear un cobro." }, { status: 401 });
     }
-    const input: CreateOrderInput = { amount, concept };
-    const order = await createOrder(input, data.user.id);
-    return Response.json(order, { status: 201 });
+    const input = { ...parsed.data.body, idempotencyKey: parsed.data.idempotencyKey };
+    const { order, created } = await createOrder(input, data.user.id);
+    return Response.json(order, { status: created ? 201 : order.qr_payload ? 200 : 202 });
   } catch (error) {
     return Response.json(
       {

@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+const privateKeys = ["PEY_API_KEY", "PEY_WEBHOOK_SECRET", "SUPABASE_SERVICE_ROLE_KEY"];
+const privateValues = privateKeys.map(name => process.env[name]).filter(Boolean);
+for (const [name, value] of Object.entries(process.env)) {
+  if (name.startsWith("NEXT_PUBLIC_") &&
+      (privateKeys.includes(name.slice("NEXT_PUBLIC_".length)) || (value && privateValues.includes(value)))) {
+    throw new Error("Hay una credencial privada en la configuración pública de Next.js.");
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
