@@ -3,15 +3,40 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { maxOrderPesos } from "@/lib/order-amount";
 import { supabase } from "@/clients/supabase";
 import { PosSessionStatus, usePosUser } from "@/components/shared/PosSession";
 
 export default function PosPage() {
   const user = usePosUser();
-  return user ? <CheckoutForm /> : <PosSessionStatus />;
+  return user ? <CheckoutForm key={user.id} ownerId={user.id} /> : <PosSessionStatus />;
 }
 
-function CheckoutForm() {
+type CheckoutAttempt = { key: string; amount: number; concept: string };
+
+function CheckoutForm({ ownerId }: { ownerId: string }) {
+  const storageKey = `kobrapay-checkout:${ownerId}`;
+  const [attempt, setAttempt] = useState<CheckoutAttempt | null>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+      return typeof saved?.key === "string" && typeof saved.amount === "number" &&
+        typeof saved.concept === "string" ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  function startNewOrder() {
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {
+      setMessage("No se pudo limpiar el intento anterior. Revisa el almacenamiento del navegador.");
+      return;
+    }
+    setAttempt(null);
+    setQrPayload("");
+    setMessage("");
+  }
+
   const router = useRouter();
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
@@ -33,7 +58,6 @@ function CheckoutForm() {
     submitting.current = true;
     setSending(true);
     setMessage("");
-    setQrPayload("");
     try {
       if (!supabase) {
         setMessage("El servicio de acceso no está configurado.");
@@ -44,25 +68,34 @@ function CheckoutForm() {
         router.replace("/login");
         return;
       }
+      const current = attempt ?? { key: crypto.randomUUID(), amount, concept };
+      // Persist before sending so reloading after a lost response uses the same order.
+      sessionStorage.setItem(storageKey, JSON.stringify(current));
+      setAttempt(current);
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: {
+          "Idempotency-Key": current.key,
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ amount, concept }),
+        body: JSON.stringify({ amount: current.amount, concept: current.concept }),
       });
       if (response.status === 401) {
         router.replace("/login");
         return;
       }
       const result = await response.json().catch(() => null);
-      if (response.ok && typeof result?.qr_payload === "string" && result.qr_payload) {
+      if (response.status === 202) {
+        setMessage(`La orden #${result.folio} ya existe. Vuelve a consultar el QR. Si sigue pendiente, verifica la orden en Pey antes de iniciar otro cobro.`);
+      } else if (response.ok && result?.status !== "PENDIENTE") {
+        setMessage(`La orden #${result.folio} ya está ${result.status === "PAGADA" ? "pagada" : "expirada"}.`);
+      } else if (response.ok && typeof result?.qr_payload === "string" && result.qr_payload) {
         setQrPayload(result.qr_payload);
         setMessage("Escanea el QR con tu app bancaria para pagar.");
       } else {
         setMessage(
-          (response.status === 429 || response.status === 503) && typeof result?.error === "string"
+          typeof result?.error === "string"
             ? result.error
             : "No se pudo generar el QR del cobro.",
         );
@@ -82,6 +115,7 @@ function CheckoutForm() {
         </h1>
 
         <form
+          key={attempt?.key ?? "new"}
           onSubmit={handleSubmit}
           className="space-y-6 rounded-3xl border border-[#dce5df] dark:border-[#395046] bg-white dark:bg-[#192a24] p-5 sm:p-7"
         >
@@ -100,6 +134,9 @@ function CheckoutForm() {
                 required
                 type="number"
                 inputMode="decimal"
+                readOnly={!!attempt || sending}
+                defaultValue={attempt?.amount}
+                max={maxOrderPesos}
                 min="0.01"
                 step="0.01"
                 placeholder="0.00"
@@ -118,6 +155,8 @@ function CheckoutForm() {
               name="concept"
               required
               type="text"
+              readOnly={!!attempt || sending}
+              defaultValue={attempt?.concept}
               maxLength={40}
               placeholder="Ej. Caja de campechanas"
               className="min-h-12 w-full rounded-xl border border-[#a7bcb2] dark:border-[#718b7d] px-4 text-base placeholder:text-[#66796f] dark:placeholder:text-[#b5c9bf] focus:outline-2 focus:outline-[#00664d] dark:focus:outline-[#9be7b7]"
@@ -126,11 +165,16 @@ function CheckoutForm() {
 
           <button
             type="submit"
-            disabled={sending}
+            disabled={sending || !!qrPayload}
             className="min-h-14 w-full rounded-xl bg-[#00664d] px-4 font-semibold text-white hover:bg-[#00523e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00664d] dark:focus-visible:outline-[#9be7b7]"
           >
-            {sending ? "Enviando…" : "Generar QR"}
+            {sending ? "Consultando…" : attempt ? "Consultar QR" : "Generar QR"}
           </button>
+          {attempt && (
+            <button type="button" onClick={startNewOrder} disabled={sending} className="min-h-11 w-full font-semibold underline">
+              Iniciar otro cobro
+            </button>
+          )}
           <p role="status" className="empty:hidden">{message}</p>
           {qrPayload && (
             <QRCodeSVG
